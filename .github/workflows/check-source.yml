@@ -1,0 +1,25 @@
+name: Check source release access
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Public Release workflow run
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read public macOS signing status without credentials from libretro
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          repo=libretro/virtualjaguar-libretro
+          gh api "repos/$repo/actions/runs/$RUN_ID" --jq '[.path,.head_sha,.event,.conclusion]'
+          gh run download "$RUN_ID" -R "$repo" -n signing-status-app-macos -D status
+          test -n "$(find status -type f -print -quit)"
