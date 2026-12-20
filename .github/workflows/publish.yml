@@ -1,0 +1,187 @@
+name: Publish desktop updates
+on:
+  schedule:
+    - cron: '4,14,24,34,44,54 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-direct
+  cancel-in-progress: false
+
+env:
+  ASSET_REPO: Provenance-Emu/virtualjaguar-updates
+
+jobs:
+  select:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      channel: ${{ steps.pick.outputs.channel }}
+      build: ${{ steps.pick.outputs.build }}
+      tag: ${{ steps.pick.outputs.tag }}
+      version: ${{ steps.pick.outputs.version }}
+      sha: ${{ steps.pick.outputs.sha }}
+      run: ${{ steps.pick.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: feeds
+          path: publication
+          persist-credentials: false
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 source.py
+
+  sign:
+    needs: select
+    if: needs.select.outputs.run != ''
+    runs-on: ubuntu-latest
+    environment: direct-updates
+    permissions:
+      contents: write
+    outputs:
+      mac: ${{ steps.upload.outputs.mac }}
+      x64: ${{ steps.upload.outputs.x64 }}
+      arm64: ${{ steps.upload.outputs.arm64 }}
+    env:
+      CHANNEL: ${{ needs.select.outputs.channel }}
+      BUILD: ${{ needs.select.outputs.build }}
+      TAG: ${{ needs.select.outputs.tag }}
+      SOURCE_SHA: ${{ needs.select.outputs.sha }}
+      REPOSITORY: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Fetch native packages from the selected push only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ needs.select.outputs.run }}
+        run: |
+          set -euo pipefail
+          for platform in mac windows; do
+            gh run download "$RUN_ID" -R libretro/virtualjaguar-libretro -n "desktop-direct-$platform" -D assets
+          done
+          for f in "VirtualJaguar-$TAG-macos-universal-direct.zip" "VirtualJaguar-$CHANNEL-$BUILD-windows-"{x64,arm64}"-direct-setup.exe"; do
+            [[ -s "assets/$f" && -f "assets/$f" && ! -L "assets/$f" ]]
+          done
+      - id: upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAC_KEY: ${{ secrets[format('VJ_SPARKLE_{0}_PEM', needs.select.outputs.channel)] }}
+          WIN_KEY: ${{ secrets[format('VJ_WINSPARKLE_{0}_PEM', needs.select.outputs.channel)] }}
+          MAC_PUBLIC: ${{ vars[format('VJ_SPARKLE_{0}_KEY', needs.select.outputs.channel)] }}
+          WIN_PUBLIC: ${{ vars[format('VJ_WINSPARKLE_{0}_KEY', needs.select.outputs.channel)] }}
+        run: bash scripts/release/direct-assets.sh
+
+  macos:
+    needs: [select, sign]
+    env:
+      CHANNEL: ${{ needs.select.outputs.channel }}
+      BUILD: ${{ needs.select.outputs.build }}
+      DISPLAY_VERSION: ${{ needs.select.outputs.version }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify macOS download
+        env:
+          ED_SIGNATURE: ${{ needs.sign.outputs.mac }}
+          STABLE_KEY: ${{ vars.VJ_SPARKLE_STABLE_KEY }}
+          NIGHTLY_KEY: ${{ vars.VJ_SPARKLE_NIGHTLY_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ "$CHANNEL" == stable ]]; then
+            tag="v$BUILD"
+            key="$STABLE_KEY"
+          else
+            tag="macos-nightly-$BUILD"
+            key="$NIGHTLY_KEY"
+          fi
+          mkdir -p candidates
+          bash app/packaging/macos/sparkle-appcast.sh "$ASSET_REPO" "$CHANNEL" "$tag" \
+            "VirtualJaguar-$tag-macos-universal-direct.zip" "$ED_SIGNATURE" "$key" 0 > candidates/macos.xml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: feed-macos
+          path: candidates/macos.xml
+          if-no-files-found: error
+
+  windows:
+    needs: [select, sign]
+    env:
+      CHANNEL: ${{ needs.select.outputs.channel }}
+      BUILD: ${{ needs.select.outputs.build }}
+      DISPLAY_VERSION: ${{ needs.select.outputs.version }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify Windows installer download
+        shell: pwsh
+        env:
+          ARCH: ${{ matrix.arch }}
+          ED_SIGNATURE: ${{ matrix.arch == 'x64' && needs.sign.outputs.x64 || needs.sign.outputs.arm64 }}
+          STABLE_KEY: ${{ vars.VJ_WINSPARKLE_STABLE_KEY }}
+          NIGHTLY_KEY: ${{ vars.VJ_WINSPARKLE_NIGHTLY_KEY }}
+        run: |
+          New-Item -ItemType Directory candidates | Out-Null
+          $key = if ($env:CHANNEL -eq 'stable') { $env:STABLE_KEY } else { $env:NIGHTLY_KEY }
+          if (!$key) { throw 'No public key is configured for this channel' }
+          python app/packaging/windows/build-appcast.py $env:CHANNEL $env:ARCH $env:BUILD $env:DISPLAY_VERSION `
+            --asset-repository $env:ASSET_REPO --public-key $key --signature $env:ED_SIGNATURE `
+            --first-entry --output "candidates/windows-$env:ARCH.xml"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: feed-windows-${{ matrix.arch }}
+          path: candidates/windows-${{ matrix.arch }}.xml
+          if-no-files-found: error
+
+  publish:
+    permissions:
+      contents: write
+    needs: [select, macos, windows]
+    env:
+      CHANNEL: ${{ needs.select.outputs.channel }}
+      BUILD: ${{ needs.select.outputs.build }}
+      RUN_ID: ${{ needs.select.outputs.run }}
+    environment: direct-updates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: feed-*
+          path: candidates
+          merge-multiple: true
+      - uses: actions/checkout@v7
+        with:
+          ref: feeds
+          path: publication
+      - name: Advance feeds in one commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          if find publication -type l -print -quit | grep -q .; then exit 1; fi
+          python3 scripts/release/stage-update-feeds.py "$CHANNEL" "$ASSET_REPO" candidates publication
+          mkdir -p publication/published
+          echo "$RUN_ID" > "publication/published/$CHANNEL"
+          git -C publication add updates published
+          if git -C publication diff --cached --quiet; then
+            exit 0
+          fi
+          git -C publication -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com \
+            commit -m "Publish $CHANNEL update feeds for $BUILD"
+          git -C publication push origin HEAD:feeds
