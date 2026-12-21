@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+  <channel>
+    <title>Virtual Jaguar Windows nightly x64</title>
+    <link>https://github.com/Provenance-Emu/virtualjaguar-updates/releases</link>
+    <description>Virtual Jaguar direct installer updates</description>
+    <item>
+      <title>Virtual Jaguar 3.16.0</title>
+      <enclosure url="https://github.com/Provenance-Emu/virtualjaguar-updates/releases/download/windows-direct-nightly-831/VirtualJaguar-nightly-831-windows-x64-direct-setup.exe" length="82232144" type="application/octet-stream" sparkle:version="831" sparkle:shortVersionString="3.16.0" sparkle:os="windows-x64" sparkle:edSignature="HQfksruIJKCg72R97RksO2nny0aPb4j31zz/Bv1278fCwW06paYwnddmZRm0lT+H9A1WV6AErHK7R6dAGUsEDg==" />
+    </item>
+  </channel>
+</rss>
