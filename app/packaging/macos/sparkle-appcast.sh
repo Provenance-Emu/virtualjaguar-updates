@@ -17,7 +17,7 @@ trap 'rm -rf -- "$tmp"' EXIT
 
 # Refuse the rolling nightly and any mutable or draft release. Verify the bytes served
 # at the public download URL against GitHub's asset digest and the embedded trust key.
-digest="$(curl -fsS "https://api.github.com/repos/$repo/releases/tags/$tag" |
+digest="$(gh api "repos/$repo/releases/tags/$tag" |
   jq -er --arg asset "$asset" '
     select(.immutable == true and .draft == false)
     | .assets[] | select(.name == $asset)

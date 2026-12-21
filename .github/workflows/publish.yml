@@ -92,6 +92,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Verify macOS download
         env:
+          GH_TOKEN: ${{ github.token }}
           ED_SIGNATURE: ${{ needs.sign.outputs.mac }}
           STABLE_KEY: ${{ vars.VJ_SPARKLE_STABLE_KEY }}
           NIGHTLY_KEY: ${{ vars.VJ_SPARKLE_NIGHTLY_KEY }}
@@ -130,6 +131,7 @@ jobs:
         shell: pwsh
         env:
           ARCH: ${{ matrix.arch }}
+          GH_TOKEN: ${{ github.token }}
           ED_SIGNATURE: ${{ matrix.arch == 'x64' && needs.sign.outputs.x64 || needs.sign.outputs.arm64 }}
           STABLE_KEY: ${{ vars.VJ_WINSPARKLE_STABLE_KEY }}
           NIGHTLY_KEY: ${{ vars.VJ_WINSPARKLE_NIGHTLY_KEY }}

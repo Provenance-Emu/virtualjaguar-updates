@@ -27,9 +27,8 @@ def download(url, output):
 
 
 def validate_public_installer(repository, tag, name, destination):
-    api = f"https://api.github.com/repos/{repository}/releases/tags/{tag}"
-    with urllib.request.urlopen(api, timeout=30) as response:
-        release = json.load(response)
+    api = f"repos/{repository}/releases/tags/{tag}"
+    release = json.loads(subprocess.check_output(["gh", "api", api], timeout=30))
     if release.get("immutable") is not True or release.get("draft"):
         raise ValueError("installer must come from a public immutable GitHub release")
     if release.get("tag_name") != tag:
