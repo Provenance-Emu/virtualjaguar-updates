@@ -1,7 +1,7 @@
 name: Publish desktop updates
 on:
   schedule:
-    - cron: '4,14,24,34,44,54 * * * *'
+    - cron: '7-59/10 * * * *'
   workflow_dispatch:
 
 permissions:
