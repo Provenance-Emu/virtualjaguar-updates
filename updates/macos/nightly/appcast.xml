@@ -4,10 +4,10 @@
     <title>Virtual Jaguar</title>
     <item>
       <title>Virtual Jaguar 3.16.0</title>
-      <sparkle:version>831</sparkle:version>
+      <sparkle:version>832</sparkle:version>
       <sparkle:shortVersionString>3.16.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>12.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/Provenance-Emu/virtualjaguar-updates/releases/download/macos-nightly-831/VirtualJaguar-macos-nightly-831-macos-universal-direct.zip" length="36238054" type="application/octet-stream" sparkle:edSignature="K52zsK7ok/12ENgqDz+ZnL3TBu4TwvxdIVtCegDbRTzoVFiVrKOXmt3g697MI9qb4ndZ47Q/3GWPk0fxCaNYCw==" />
+      <enclosure url="https://github.com/Provenance-Emu/virtualjaguar-updates/releases/download/macos-nightly-832/VirtualJaguar-macos-nightly-832-macos-universal-direct.zip" length="36238054" type="application/octet-stream" sparkle:edSignature="6jcR4MVMZ2yD94gQCUqJab8rOuqvUDrUi9uOa9k2NuCdzv+A4cTO1oHWjSLtKETTPQzNzuUckE8nVQKRk0kdDw==" />
     </item>
   </channel>
 </rss>
