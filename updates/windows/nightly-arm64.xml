@@ -6,7 +6,7 @@
     <description>Virtual Jaguar direct installer updates</description>
     <item>
       <title>Virtual Jaguar 3.16.0</title>
-      <enclosure url="https://github.com/Provenance-Emu/virtualjaguar-updates/releases/download/windows-direct-nightly-834/VirtualJaguar-nightly-834-windows-arm64-direct-setup.exe" length="75672416" type="application/octet-stream" sparkle:version="834" sparkle:shortVersionString="3.16.0" sparkle:os="windows-arm64" sparkle:edSignature="C8g2r1HOddJIumBydzhkrTBI5Z1GBgCrpxjeUxY+VkaswLX/jHcAXkyt6uJSdeLuCxbYnh7S9pMWgnmR4lYbCw==" />
+      <enclosure url="https://github.com/Provenance-Emu/virtualjaguar-updates/releases/download/windows-direct-nightly-839/VirtualJaguar-nightly-839-windows-arm64-direct-setup.exe" length="75653048" type="application/octet-stream" sparkle:version="839" sparkle:shortVersionString="3.16.0" sparkle:os="windows-arm64" sparkle:edSignature="qx14tJhrDpxNbvK6G5kqFYNWCMIoRj5NOT3AYOf0yPo2dxvcnAIkVxD9cCaZeP4K0D1lnajIOEHFJUTC3y1bBQ==" />
     </item>
   </channel>
 </rss>
