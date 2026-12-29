@@ -39,3 +39,24 @@ class Discovery(unittest.TestCase):
         for change in ({"expired": True}, {"name": "desktop-direct-mac"}):
             with patch.dict(self.marker, change):
                 self.assertIsNone(self.find())
+
+    @patch.dict("os.environ", GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_RUN_ATTEMPT="1")
+    def test_pinned_recovery(self):
+        sha = "96f7edcc74292e37dbda6d57e19dc9057eaf7573"
+        run = dict(id=52591892259, run_attempt=1, event="workflow_dispatch",
+                   path=".github/workflows/release.yml", head_branch="release/3.17.0-direct-sign",
+                   head_sha="5ac90babb907346b480d6b8862a4b937b6c1498c",
+                   head_repository={"full_name": source.REPO}, status="completed", conclusion="success")
+        self.responses.update({"releases/latest": {"tag_name":"v3.17.0"},
+            "commits/refs/tags/v3.17.0":{"sha":sha}, "actions/runs/52591892259":run,
+            "actions/runs/52591892259/artifacts?name=direct-ready":{"artifacts":[self.marker]},
+            "actions/workflows/release.yml/runs?event=push&head_sha="+sha:{"workflow_runs":[]}})
+        self.assertEqual(self.find("stable")["sha"], sha)
+        for env in ({"GITHUB_EVENT_NAME":"schedule"}, {"GITHUB_RUN_ATTEMPT":"2"}):
+            with patch.dict("os.environ", env):
+                self.assertIsNone(self.find("stable"))
+        for key in run:
+            with patch.dict(run, {key: None}):
+                self.assertIsNone(self.find("stable"))
+        self.marker["expired"] = True
+        self.assertIsNone(self.find("stable"))
