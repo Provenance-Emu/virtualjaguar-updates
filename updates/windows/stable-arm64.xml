@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+  <channel>
+    <title>Virtual Jaguar Windows stable arm64</title>
+    <link>https://github.com/Provenance-Emu/virtualjaguar-updates/releases</link>
+    <description>Virtual Jaguar direct installer updates</description>
+    <item>
+      <title>Virtual Jaguar 3.17.0</title>
+      <enclosure url="https://github.com/Provenance-Emu/virtualjaguar-updates/releases/download/windows-direct-stable-3.17.0/VirtualJaguar-stable-3.17.0-windows-arm64-direct-setup.exe" length="75668656" type="application/octet-stream" sparkle:version="3.17.0" sparkle:shortVersionString="3.17.0" sparkle:os="windows-arm64" sparkle:edSignature="/w2BUn21zUQFDoKnLMtDuUg0mbYjSrH5H6bcToXRs/SCjx/m06lCRlsMnKb5PsMfOOGb3oj/gdkIfpdZT9jDAA==" />
+    </item>
+  </channel>
+</rss>
