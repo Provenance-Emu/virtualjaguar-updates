@@ -66,10 +66,9 @@ jobs:
           RUN_ID: ${{ needs.select.outputs.run }}
         run: |
           set -euo pipefail
-          [[ "$RUN_ID" == 52591892259 && "$TAG" == v3.17.0 && "$CHANNEL" == stable ]]
-          gh run download "$RUN_ID" -R libretro/virtualjaguar-libretro -n desktop-direct-windows -D assets
-          gh release download v3.17.0 -R "$REPOSITORY" -p VirtualJaguar-v3.17.0-macos-universal-direct.zip -D assets
-          echo '4c959b9334e834c4b405f9e620b338bb786da0a947f3b0b1fef3f06661aacb32  assets/VirtualJaguar-v3.17.0-macos-universal-direct.zip' | sha256sum -c -
+          for platform in mac windows; do
+            gh run download "$RUN_ID" -R libretro/virtualjaguar-libretro -n "desktop-direct-$platform" -D assets
+          done
           for f in "VirtualJaguar-$TAG-macos-universal-direct.zip" "VirtualJaguar-$CHANNEL-$BUILD-windows-"{x64,arm64}"-direct-setup.exe"; do
             [[ -s "assets/$f" && -f "assets/$f" && ! -L "assets/$f" ]]
           done

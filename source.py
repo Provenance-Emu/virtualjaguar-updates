@@ -19,23 +19,6 @@ def find(channel):
         raise ValueError("unexpected stable tag")
     sha = api(f"commits/refs/tags/{ref}")["sha"]
     branch = "develop" if nightly else ref
-    # One release only. Every native job checks out this exact tagged source.
-    if (os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch" and
-            os.getenv("GITHUB_RUN_ATTEMPT") == "1" and
-            channel == "stable" and ref == "v3.17.0" and
-            sha == "96f7edcc74292e37dbda6d57e19dc9057eaf7573"):
-        recovery = api("actions/runs/52591892259")
-        expected = dict(id=52591892259, run_attempt=1, event="workflow_dispatch",
-                        path=".github/workflows/release.yml",
-                        head_branch="release/3.17.0-direct-sign",
-                        head_sha="5ac90babb907346b480d6b8862a4b937b6c1498c",
-                        status="completed", conclusion="success")
-        if (all(recovery.get(k) == v for k, v in expected.items()) and
-                (recovery.get("head_repository") or {}).get("full_name") == REPO):
-            markers = api("actions/runs/52591892259/artifacts?name=direct-ready")
-            if any(a["name"] == "direct-ready" and not a["expired"] for a in markers["artifacts"]):
-                return dict(channel=channel, build=ref[1:], tag=ref, version=ref[1:],
-                            sha=sha, run="52591892259")
     runs = api(f"actions/workflows/release.yml/runs?event=push&head_sha={sha}")
     for run in runs["workflow_runs"]:
         if (run["event"] != "push" or run["head_branch"] != branch or
